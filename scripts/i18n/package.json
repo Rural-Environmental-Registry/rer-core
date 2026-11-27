@@ -1,0 +1,8 @@
+{
+  "name": "rer-i18n-scripts",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "pofile": "1.1.4"
+  }
+}
