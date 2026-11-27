@@ -128,11 +128,34 @@ ensure_map_component_package_lock
 ensure_package_lock "${CORE_FRONTEND_PATH}" "frontend"
 sync_map_component_to_frontend
 
+ensure_i18n_deps() {
+    local dir="./scripts/i18n"
+
+    if [ -d "$dir/node_modules/pofile" ]; then
+        return 0
+    fi
+
+    echo "Instalando pofile para compilar traduções..."
+    if command -v npm >/dev/null 2>&1; then
+        (cd "$dir" && npm ci --ignore-scripts)
+    elif command -v docker >/dev/null 2>&1; then
+        docker run --rm -v "$(pwd)/$dir:/app" -w /app node:18-alpine \
+            npm ci --ignore-scripts
+    elif command -v podman >/dev/null 2>&1; then
+        podman run --rm -v "$(pwd)/$dir:/app" -w /app node:18-alpine \
+            npm ci --ignore-scripts
+    else
+        echo "ERROR: npm, docker or podman is required to install pofile."
+        exit 1
+    fi
+}
+
 compile_report_translations() {
     local script="./scripts/i18n/compile-backend-reports.mjs"
     if [ ! -f "$script" ]; then
         return 0
     fi
+    ensure_i18n_deps
     echo "Compilando traduções de relatório (PO → JSON)..."
     if command -v node >/dev/null 2>&1; then
         node "$script"

@@ -2,15 +2,12 @@
 /** Compila locale/frontend/*.po → locale/frontend/translations.json (formato vue3-gettext). */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import { loadPofile } from './lib/load-pofile.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '../..')
-const require = createRequire(
-  pathToFileURL(join(ROOT, 'frontend/node_modules/vue3-gettext/package.json')).href,
-)
-const PO = require('pofile')
+const PO = loadPofile()
 
 const localeDir = join(ROOT, 'locale/frontend')
 const LOCALES = readFileSync(join(ROOT, 'locale/LINGUAS'), 'utf8')

@@ -55,7 +55,7 @@ Lookups dinâmicos (chaves legadas): [`frontend/src/i18n/dynamicTranslations.ts`
 
 ## Backend (relatórios Jasper)
 
-- PO em `locale/backend/` compilados para `reports/i18n/{locale}/report_params.json` via Gradle (`compileReportTranslations`).
+- PO em `locale/backend/` compilados para `reports/i18n/{locale}/report_params.json` via Gradle (`compileReportTranslations`). O `start.sh` instala `pofile` em `scripts/i18n` (`npm ci`) quando `node_modules/pofile` ainda não existe.
 - `ReceiptGenerator` carrega parâmetros de `reports/i18n/{locale}/` via `TranslationCatalogService` (locale por `Accept-Language` ou query `locale`).
 - Fallback: `en-us`.
 
