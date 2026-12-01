@@ -37,6 +37,9 @@ RUN npm run build --prefix map_component
 # ============================
 FROM deps-processed AS build
 COPY . .
+# O COPY traz o dist que estava na pasta. Recompila o fonte de map_component
+# para a imagem usar o código local, não um pacote publicado nem um dist antigo.
+RUN npm run build --prefix map_component
 ARG APP_VERSION
 ARG VITE_BASE_URL=/
 ARG VITE_DPG_URL=/

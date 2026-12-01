@@ -2,14 +2,13 @@
 /** Compila locale/backend/*.po → JSON aninhado para relatórios Jasper. */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import { unflattenStrings } from './lib/flatten-json.mjs'
+import { loadPofile } from './lib/load-pofile.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '../..')
-const require = createRequire(pathToFileURL(join(__dirname, 'package.json')).href)
-const PO = require('pofile')
+const PO = loadPofile()
 
 const localeDir = join(ROOT, 'locale/backend')
 const outPaths = [

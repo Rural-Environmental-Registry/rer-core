@@ -1,7 +1,7 @@
 {
-  "name": "rer-i18n-compile",
+  "name": "rer-i18n-scripts",
   "private": true,
-  "description": "Dependências para compilar arquivos PO de tradução.",
+  "version": "1.0.0",
   "dependencies": {
     "pofile": "1.1.4"
   }
