@@ -11,59 +11,58 @@ spring:
               - PUT
               - DELETE
               - OPTIONS
-      # Note: RewriteResponseHeader filters were intentionally removed.
-      # All downstream services are configured to generate correct public-facing URLs
-      # via their own env vars (KC_HOSTNAME_URL, VITE_BASE_URL, etc).
-      # The reverse proxy (nginx) forwards X-Forwarded-Host/Proto headers.
       default-filters:
-        - DedupeResponseHeader=Access-Control-Allow-Origin RETAIN_FIRST
+        - AddRequestHeader=X-Forwarded-Host, ${HOSTNAME_DNS}
+        - AddRequestHeader=X-Forwarded-Proto, ${HTTP_HTTPS}
       routes:
-        # Keycloak: generates correct redirects via KC_HOSTNAME_URL env var
+        - id: ${AUTHENTICATION_FRONTEND_KEYCLOAK_SERVICE_NAME}
+          uri: http://${AUTHENTICATION_FRONTEND_KEYCLOAK_SERVICE_NAME}
+          predicates:
+            - Path=${BASE_URL}${AUTHENTICATION_FRONTEND_KEYCLOAK_BASE_URL}/**
+          filters:
+            - RewriteResponseHeader=Location, http://${AUTHENTICATION_FRONTEND_KEYCLOAK_SERVICE_NAME}(?<segment>/?.*), http://${HOSTNAME_DNS}${BASE_URL}${AUTHENTICATION_FRONTEND_KEYCLOAK_BASE_URL}${DOLLAR}{segment}
+
+        - id: ${CALCULATION_ENGINE_API_SERVICE_NAME}
+          uri: http://${CALCULATION_ENGINE_API_SERVICE_NAME}:8080
+          predicates:
+            - Path=${BASE_URL}${CALCULATION_ENGINE_API_BASE_URL}/**
+          filters:
+            - StripPrefix=2 # remove ${BASE_URL}/${CALCULATION_ENGINE_API_BASE_URL}
+
         - id: keycloak
-          uri: http://${AUTHENTICATION_BASE_KEYCLOAK_SERVICE_NAME:authentication}:8080
+          uri: http://${AUTHENTICATION_BASE_KEYCLOAK_SERVICE_NAME}:8080
           predicates:
-            - Path=/keycloak/**
-
-        # Auth backend (Spring Boot, port 8081): context-path=/ after StripPrefix
-        - id: authentication-backend
-          uri: http://${AUTHENTICATION_BACKEND_SERVICE_NAME:authentication-backend}:8081
-          predicates:
-            - Path=/auth-backend/**
+            - Path=${BASE_URL}${AUTHENTICATION_BASE_KEYCLOAK_BASE_URL}/**
           filters:
-            - StripPrefix=1
+            - RewriteResponseHeader=Location, http://${AUTHENTICATION_BASE_KEYCLOAK_SERVICE_NAME}(?<segment>/?.*), http://${HOSTNAME_DNS}${BASE_URL}${AUTHENTICATION_BASE_KEYCLOAK_BASE_URL}${DOLLAR}{segment}
 
-        # Auth frontend (Vue SPA, nginx port 8080): handles its own routing via try_files
-        - id: authentication-frontend
-          uri: http://${AUTHENTICATION_FRONTEND_SERVICE_NAME:authentication-frontend}:8080
+        - id: ${AUTHENTICATION_BACKEND_KEYCLOAK_SERVICE_NAME}
+          uri: http://${AUTHENTICATION_BACKEND_KEYCLOAK_SERVICE_NAME}:8081
           predicates:
-            - Path=/auth/**
-
-        # Core backend (Spring Boot, port 8080): context-path=/cardpgbackend (no strip needed)
-        - id: core-backend
-          uri: http://${CORE_BACKEND_API_SERVICE_NAME:core-backend}:8080
-          predicates:
-            - Path=/cardpgbackend/**
-
-        # Calculation engine (Spring WebFlux, port 8080): context-path=/ after StripPrefix
-        - id: calculation-engine
-          uri: http://${CALCULATION_ENGINE_API_SERVICE_NAME:geo-calculation-engine-app}:8080
-          predicates:
-            - Path=/calculation-engine/**
+            - Path=${BASE_URL}${AUTHENTICATION_BACKEND_KEYCLOAK_BASE_URL}/**
           filters:
-            - StripPrefix=1
+            - RewriteResponseHeader=Location, http://${AUTHENTICATION_BACKEND_KEYCLOAK_SERVICE_NAME}(?<segment>/?.*), http://${HOSTNAME_DNS}${BASE_URL}${AUTHENTICATION_BACKEND_KEYCLOAK_BASE_URL}${DOLLAR}{segment}
 
-        # GeoServer (port 8080): handles /geoserver path internally
-        - id: geoserver
-          uri: http://${GEOSERVER_SERVICE_NAME:geoserver}:8080
+        - id: ${CORE_BACKEND_API_SERVICE_NAME}
+          uri: http://${CORE_BACKEND_API_SERVICE_NAME}:8080
           predicates:
-            - Path=/geoserver/**
+            - Path=${BASE_URL}${CORE_BACKEND_API_CONTEXT_PATH}/**
+          filters:
+            - RewriteResponseHeader=Location, http://${CORE_BACKEND_API_SERVICE_NAME}(?<segment>/?.*), http://${HOSTNAME_DNS}${BASE_URL}${CORE_BACKEND_API_CONTEXT_PATH}${DOLLAR}{segment}
 
-        # Catch-all: core frontend (Vue SPA, nginx port 8080)
-        # Redirects after login are handled by the frontend app via VITE_AUTH_MODULE_URL
-        - id: core-frontend
-          uri: http://${CORE_FRONTEND_SERVICE_NAME:core-frontend}:8080
+        - id: actuator
+          uri: http://localhost:8080
+          predicates:
+            - Path=${BASE_URL}/gateway/actuator/**
+          filters:
+            - StripPrefix=1 # remove /gateway
+
+        - id: ${CORE_FRONTEND_SERVICE_NAME}
+          uri: http://${CORE_FRONTEND_SERVICE_NAME}
           predicates:
             - Path=/**
+          filters:
+            - RewriteResponseHeader=Location, http://${CORE_FRONTEND_SERVICE_NAME}(?<segment>/?.*), http://${HOSTNAME_DNS}${DOLLAR}{segment}
 
 management:
   endpoints:

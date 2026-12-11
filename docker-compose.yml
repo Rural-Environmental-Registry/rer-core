@@ -35,19 +35,8 @@ services:
   # API Gateway (Spring Cloud Gateway)
   # ---------------------------------------------------------------------------
   gateway:
-    image: ${RER_GATEWAY_IMAGE:-ghcr.io/rural-environmental-registry/rer-gateway:${RER_VERSION:-1.0.0}}
+    image: ghcr.io/rural-environmental-registry/rer-gateway:${RER_VERSION:-1.0.0}
     container_name: rer-gateway
-    volumes:
-      - ./config/Gateway/application/application.yml:/app/config/application.yml:ro
-    environment:
-      SPRING_CONFIG_LOCATION: "file:/app/config/application.yml"
-      AUTHENTICATION_FRONTEND_SERVICE_NAME: "authentication-frontend"
-      AUTHENTICATION_BASE_KEYCLOAK_SERVICE_NAME: "authentication"
-      AUTHENTICATION_BACKEND_SERVICE_NAME: "authentication-backend"
-      CORE_BACKEND_API_SERVICE_NAME: "core-backend"
-      CORE_FRONTEND_SERVICE_NAME: "core-frontend"
-      CALCULATION_ENGINE_API_SERVICE_NAME: "geo-calculation-engine-app"
-      GEOSERVER_SERVICE_NAME: "geoserver"
     networks:
       - gateway_network
     restart: always
@@ -63,10 +52,8 @@ services:
   # Core Frontend (Vue.js 3 + Nginx)
   # ---------------------------------------------------------------------------
   core-frontend:
-    image: ${RER_CORE_FRONTEND_IMAGE:-ghcr.io/rural-environmental-registry/rer-core-frontend:${RER_VERSION:-1.0.0}}
+    image: ghcr.io/rural-environmental-registry/rer-core-frontend:${RER_VERSION:-1.0.0}
     container_name: rer-core-frontend
-    volumes:
-      - ./config/frontend-config.json:/usr/share/nginx/html/config.json:ro
     restart: unless-stopped
     networks:
       - gateway_network
@@ -75,7 +62,7 @@ services:
   # Core Backend (Spring Boot + Flyway)
   # ---------------------------------------------------------------------------
   core-backend:
-    image: ${RER_CORE_BACKEND_IMAGE:-ghcr.io/rural-environmental-registry/rer-core-backend:${RER_VERSION:-1.0.0}}
+    image: ghcr.io/rural-environmental-registry/rer-core-backend:${RER_VERSION:-1.0.0}
     container_name: rer-core-backend
     environment:
       SPRING_DATASOURCE_URL: "jdbc:postgresql://core-backend-db:5432/${CORE_BACKEND_DB_NAME}"
@@ -122,7 +109,7 @@ services:
   # Authentication - Keycloak (SSO / OAuth2)
   # ---------------------------------------------------------------------------
   authentication:
-    image: ${RER_AUTH_KEYCLOAK_IMAGE:-ghcr.io/rural-environmental-registry/rer-auth-keycloak:${RER_VERSION:-1.0.0}}
+    image: ghcr.io/rural-environmental-registry/rer-auth-keycloak:${RER_VERSION:-1.0.0}
     container_name: rer-authentication
     environment:
       KC_DB: postgres
@@ -163,7 +150,7 @@ services:
   # Authentication Frontend (Vue.js 3 + Nginx)
   # ---------------------------------------------------------------------------
   authentication-frontend:
-    image: ${RER_AUTH_FRONTEND_IMAGE:-ghcr.io/rural-environmental-registry/rer-auth-frontend:${RER_VERSION:-1.0.0}}
+    image: ghcr.io/rural-environmental-registry/rer-auth-frontend:${RER_VERSION:-1.0.0}
     container_name: rer-auth-frontend
     depends_on:
       - authentication-backend
@@ -177,7 +164,7 @@ services:
   # Admin API para gerenciamento de usuários e permissões
   # ---------------------------------------------------------------------------
   authentication-backend:
-    image: ${RER_AUTH_BACKEND_IMAGE:-ghcr.io/rural-environmental-registry/rer-auth-backend:${RER_VERSION:-1.0.0}}
+    image: ghcr.io/rural-environmental-registry/rer-auth-backend:${RER_VERSION:-1.0.0}
     container_name: rer-auth-backend
     depends_on:
       authentication-db:
@@ -212,7 +199,7 @@ services:
   # Calculation Engine (Spring Boot WebFlux + R2DBC)
   # ---------------------------------------------------------------------------
   geo-calculation-engine-app:
-    image: ${RER_CALC_ENGINE_IMAGE:-ghcr.io/rural-environmental-registry/rer-calc-engine:${RER_VERSION:-1.0.0}}
+    image: ghcr.io/rural-environmental-registry/rer-calc-engine:${RER_VERSION:-1.0.0}
     container_name: rer-calc-engine
     environment:
       SPRING_R2DBC_URL: "r2dbc:postgresql://${CALC_ENGINE_DB_USER}:${CALC_ENGINE_DB_PASSWORD}@calculator-engine-db:5432/${CALC_ENGINE_DB_NAME}?currentSchema=engine_configuration"
@@ -315,49 +302,21 @@ services:
 
   # ---------------------------------------------------------------------------
   # GeoServer Init (popula workspace, estilos, camadas)
-  # Executa uma vez após o GeoServer iniciar.
+  # Executa uma vez após o GeoServer iniciar
   # ---------------------------------------------------------------------------
   geoserver-init:
-    image: curlimages/curl:latest
+    image: docker:27-cli
     container_name: rer-geoserver-init
     depends_on:
       - geoserver
-    networks:
-      - gateway_network
-    environment:
-      GEOSERVER_ADMIN_USER: "${GEOSERVER_ADMIN_USER}"
-      GEOSERVER_ADMIN_PASSWORD: "${GEOSERVER_ADMIN_PASSWORD}"
-      WORKSPACE_NAME: "${GEOSERVER_WORKSPACE_NAME}"
-      DATASTORE_NAME: "${GEOSERVER_DATASTORE_NAME}"
-      DB_NAME: "${CORE_BACKEND_DB_NAME}"
-      DB_USER: "${CORE_BACKEND_DB_USER}"
-      DB_PASSWORD: "${CORE_BACKEND_DB_PASSWORD}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
     entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        echo 'Aguardando GeoServer iniciar...'
-        i=0
-        while [ $$i -lt 30 ]; do
-          if curl -sf http://geoserver:8080/geoserver/web/ > /dev/null 2>&1; then
-            echo 'GeoServer acessivel - criando workspace...'
-            curl -sf -u $$GEOSERVER_ADMIN_USER:$$GEOSERVER_ADMIN_PASSWORD \
-              -X POST http://geoserver:8080/geoserver/rest/workspaces \
-              -H 'Content-Type: application/json' \
-              -d "{\"workspace\":{\"name\":\"$$WORKSPACE_NAME\"}}" || true
-            echo 'Criando datastore...'
-            curl -sf -u $$GEOSERVER_ADMIN_USER:$$GEOSERVER_ADMIN_PASSWORD \
-              -X POST "http://geoserver:8080/geoserver/rest/workspaces/$$WORKSPACE_NAME/datastores" \
-              -H 'Content-Type: application/json' \
-              -d "{\"dataStore\":{\"name\":\"$$DATASTORE_NAME\",\"connectionParameters\":{\"entry\":[{\"@key\":\"host\",\"$\":\"core-backend-db\"},{\"@key\":\"port\",\"$\":\"5432\"},{\"@key\":\"database\",\"$\":\"$$DB_NAME\"},{\"@key\":\"schema\",\"$\":\"public\"},{\"@key\":\"user\",\"$\":\"$$DB_USER\"},{\"@key\":\"passwd\",\"$\":\"$$DB_PASSWORD\"},{\"@key\":\"dbtype\",\"$\":\"postgis\"}]}}}" || true
-            echo 'GeoServer init concluido!'
-            exit 0
-          fi
-          i=$$((i + 1))
-          echo "Tentativa $$i/30 - aguardando..."
-          sleep 10
-        done
-        echo 'GeoServer nao respondeu apos 5 min - init abortado.'
-        exit 1
+    command: >
+      "echo 'Aguardando GeoServer iniciar...' &&
+      sleep 30 &&
+      docker exec rer-geoserver bash -c '/opt/populate_geoserver.sh' &&
+      echo 'GeoServer populado com sucesso!'"
     restart: "no"
 
 # =============================================================================
