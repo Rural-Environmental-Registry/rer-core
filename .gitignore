@@ -48,6 +48,7 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 package-lock.json
+!scripts/i18n/package-lock.json
 
 # Java
 *.class
@@ -67,6 +68,9 @@ package-lock.json
 .kiro
 .amazonq/
 .continue/
+# codebase-memory / ferramentas de indexacao (uso local, nunca versionar)
+.codebase-memory/
+*.db.zst
 
 # Cloned repositories (managed by setup.sh, not submodules)
 /core-frontend/
