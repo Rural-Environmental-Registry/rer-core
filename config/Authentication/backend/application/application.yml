@@ -6,7 +6,8 @@ server:
   port: 8081
   address: 0.0.0.0
   servlet:
-    contextPath: ${BASE_URL}${AUTHENTICATION_BACKEND_KEYCLOAK_BASE_URL}
+    # O gateway remove /auth-backend (StripPrefix=1) antes de encaminhar.
+    contextPath: /
 
 keycloak:
   url: http://${AUTHENTICATION_BASE_KEYCLOAK_SERVICE_NAME}:8080${BASE_URL}${AUTHENTICATION_BASE_KEYCLOAK_BASE_URL}
